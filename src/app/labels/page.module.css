@@ -61,16 +61,15 @@
   break-inside: avoid;
 }
 
-/* Inset lines do not change the dimensions or the original text positions. */
-.label::after {
-  content: "";
+/* Keep vector strokes fully inside the label so its edges cannot clip them. */
+.cutLines {
   position: absolute;
   inset: 0;
-  background:
-    repeating-linear-gradient(to right, #ccc 0 1mm, transparent 1mm 12mm) top left / 100% .15mm no-repeat,
-    repeating-linear-gradient(to right, #ccc 0 1mm, transparent 1mm 12mm) bottom left / 100% .15mm no-repeat,
-    repeating-linear-gradient(to bottom, #ccc 0 1mm, transparent 1mm 10mm) top left / .15mm 100% no-repeat,
-    repeating-linear-gradient(to bottom, #ccc 0 1mm, transparent 1mm 10mm) top right / .15mm 100% no-repeat;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #ccc;
+  stroke-width: .15;
   pointer-events: none;
 }
 .totalAyahs { vertical-align: top; line-height: 1.1rem; }

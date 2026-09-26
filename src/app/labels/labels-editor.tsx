@@ -147,6 +147,10 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
               {/* Keep the original SVG at the same physical size as on the Surah board. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="position-absolute bismillah-image" src={contrastMode ? "/bismillah-dark.svg" : "/bismillah.svg"} alt="Bismillāhir-raḥmānir-raḥīm(i)" width="150" />
+              <svg className={styles.cutLines} viewBox="0 0 45.5 68" aria-hidden="true" focusable="false">
+                <path d="M0 .075 H45.5 M0 67.925 H45.5" strokeDasharray="1 11" />
+                <path d="M.075 0 V68 M45.425 0 V68" strokeDasharray="1 9" />
+              </svg>
             </article>
           )))}
         </section>
