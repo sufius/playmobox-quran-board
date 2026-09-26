@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
 
@@ -17,12 +17,50 @@ export type LabelDefinition = {
 };
 
 const CAPACITY = 7 * 3;
+const STORAGE_KEY = "playmobox-labels-selection-v1";
 
 export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [query, setQuery] = useState("");
   const [printing, setPrinting] = useState(false);
   const [contrastMode, setContrastMode] = useState(false);
+  const [storageLoaded, setStorageLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+      if (saved && typeof saved === "object") {
+        const restored: Record<string, number> = {};
+        let remaining = CAPACITY;
+        if (saved.quantities && typeof saved.quantities === "object") {
+          for (const label of labels) {
+            const value = saved.quantities[label.id];
+            if (typeof value !== "number" || !Number.isFinite(value)) continue;
+            const count = Math.max(0, Math.min(remaining, Math.floor(value)));
+            if (count > 0) restored[label.id] = count;
+            remaining -= count;
+          }
+        }
+        setQuantities(restored);
+        setContrastMode(saved.contrastMode === true);
+      }
+    } catch {
+      // Invalid or unavailable storage must not prevent editing labels.
+    } finally {
+      setStorageLoaded(true);
+    }
+  }, [labels]);
+
+  useEffect(() => {
+    // Do not overwrite the saved selection with the initial empty state.
+    if (!storageLoaded) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ quantities, contrastMode }));
+    } catch {
+      // Keep the editor usable if the browser blocks storage or it is full.
+    }
+  }, [quantities, contrastMode, storageLoaded]);
+
   const total = Object.values(quantities).reduce((sum, count) => sum + count, 0);
   const search = query.trim().toLocaleLowerCase("de");
   const visibleLabels = labels.filter((label) =>
