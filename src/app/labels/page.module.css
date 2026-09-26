@@ -19,6 +19,7 @@
 
 .toolbar h1 { margin: 0; font-size: 1.5rem; }
 .toolbar a { color: #9ab3ff; }
+.contrastSwitch { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
 .navigation button, .navigation input {
   border: 1px solid #777;
   border-radius: 4px;
@@ -71,6 +72,13 @@
 .totalAyahs { vertical-align: top; line-height: 1.1rem; }
 .label .compactRange { font-size: .8rem; }
 .label .longName { font-size: .75rem; line-height: .8rem; }
+
+/* Match the dark background in globals.css, including in the printed PDF. */
+.contrast {
+  --pmb-text-transcribed: #21211f;
+  --pmb-text-translated: #21211f;
+  --pmb-text-arabic: #21211f;
+}
 
 .label :global(.text-transcribed),
 .label :global(.text-translated) {

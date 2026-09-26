@@ -22,6 +22,7 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [query, setQuery] = useState("");
   const [printing, setPrinting] = useState(false);
+  const [contrastMode, setContrastMode] = useState(false);
   const total = Object.values(quantities).reduce((sum, count) => sum + count, 0);
   const search = query.trim().toLocaleLowerCase("de");
   const visibleLabels = labels.filter((label) =>
@@ -57,6 +58,11 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
           <h1>Labels</h1>
           <span>Deutsch · Übersetzung 27</span>
           <strong aria-live="polite">{total} / {CAPACITY} Labels</strong>
+          <label className={styles.contrastSwitch}>
+            <input type="checkbox" role="switch" checked={contrastMode}
+              onChange={(event) => setContrastMode(event.target.checked)} />
+            Kontrast-Modus
+          </label>
           <button type="button" onClick={() => setQuantities({})} disabled={total === 0}>Auswahl leeren</button>
           <button type="button" onClick={printLabels} disabled={total === 0 || printing}>
             {printing ? "Druck wird vorbereitet …" : "Drucken / PDF speichern"}
@@ -90,7 +96,7 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
       </nav>
 
       <div className={styles.preview}>
-        <section className={styles.page} aria-label="Druckvorschau der Labels">
+        <section className={`${styles.page} ${contrastMode ? styles.contrast : ""}`} aria-label="Druckvorschau der Labels">
           {labels.flatMap((label) => Array.from({ length: quantities[label.id] ?? 0 }, (_, copy) => (
             <article className={styles.label} key={`${label.id}-${copy}`} aria-label={`Sure ${label.chapterNumber}, Board ${label.board}`}>
               <h6 className="position-absolute text-transcribed surah-number"><b>Sūrah: {label.chapterNumber}</b></h6>
@@ -102,7 +108,7 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
               <h6 className="position-absolute bismillah-image-translated text-translated">Im Namen Allahs, des All-<br /> erbarmers, des Barmherzigen:</h6>
               {/* Keep the original SVG at the same physical size as on the Surah board. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="position-absolute bismillah-image" src="/bismillah.svg" alt="Bismillāhir-raḥmānir-raḥīm(i)" width="150" />
+              <img className="position-absolute bismillah-image" src={contrastMode ? "/bismillah-dark.svg" : "/bismillah.svg"} alt="Bismillāhir-raḥmānir-raḥīm(i)" width="150" />
             </article>
           )))}
         </section>
