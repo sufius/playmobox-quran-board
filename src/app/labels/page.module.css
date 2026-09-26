@@ -66,7 +66,11 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: .15mm solid #555;
+  background:
+    repeating-linear-gradient(to right, #ccc 0 1mm, transparent 1mm 12mm) top left / 100% .15mm no-repeat,
+    repeating-linear-gradient(to right, #ccc 0 1mm, transparent 1mm 12mm) bottom left / 100% .15mm no-repeat,
+    repeating-linear-gradient(to bottom, #ccc 0 1mm, transparent 1mm 10mm) top left / .15mm 100% no-repeat,
+    repeating-linear-gradient(to bottom, #ccc 0 1mm, transparent 1mm 10mm) top right / .15mm 100% no-repeat;
   pointer-events: none;
 }
 .totalAyahs { vertical-align: top; line-height: 1.1rem; }
