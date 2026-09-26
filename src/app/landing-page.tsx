@@ -116,6 +116,9 @@ export default function LandingPage({
             <Typography color="text.secondary">
               Wähle eine Sure, um mit dem ersten Board zu beginnen.
             </Typography>
+            <Typography>
+              <Link href="/labels" style={{ color: "#9ab3ff" }}>Labels zusammenstellen und drucken →</Link>
+            </Typography>
           </Stack>
 
           <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>

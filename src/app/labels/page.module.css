@@ -1,0 +1,101 @@
+.editor {
+  min-height: 100vh;
+}
+
+.navigation {
+  padding: 1rem;
+  color: #f2f0e7;
+  background: #22231f;
+  font-family: Raleway, Arial, sans-serif;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.toolbar h1 { margin: 0; font-size: 1.5rem; }
+.toolbar a { color: #9ab3ff; }
+.navigation button, .navigation input {
+  border: 1px solid #777;
+  border-radius: 4px;
+  padding: .4rem .6rem;
+}
+.navigation button:disabled, .navigation input:disabled { opacity: .5; }
+.search { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: .5rem 1.5rem;
+  max-height: 260px;
+  overflow: auto;
+}
+.option { display: flex; align-items: center; gap: .75rem; }
+.option label { display: flex; align-items: center; gap: .5rem; flex: 1; }
+.option input[type="number"] { width: 4.5rem; }
+.preview { overflow: auto; padding: 1cm; }
+
+.page {
+  page: labels;
+  width: 342mm;
+  height: 242mm;
+  margin: 0 auto;
+  background: white;
+  display: grid;
+  grid-template-columns: repeat(7, 45.5mm);
+  grid-template-rows: repeat(3, 68mm);
+  align-content: start;
+  justify-content: start;
+  box-shadow: 0 2px 12px #0005;
+}
+
+.label {
+  position: relative;
+  width: 45.5mm;
+  height: 68mm;
+  overflow: hidden;
+  break-inside: avoid;
+}
+
+/* Inset lines do not change the dimensions or the original text positions. */
+.label::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: .15mm solid #555;
+  pointer-events: none;
+}
+.totalAyahs { vertical-align: top; line-height: 1.1rem; }
+.label .compactRange { font-size: .8rem; }
+.label .longName { font-size: .75rem; line-height: .8rem; }
+
+.label :global(.text-transcribed),
+.label :global(.text-translated) {
+  right: 1.5mm;
+}
+
+/* Give the calligraphy a little more space below the two translation lines. */
+.label :global(.bismillah-image) {
+  top: 54mm;
+}
+
+/* Named page keeps these dimensions independent of the Surah route's @page. */
+@page labels {
+  size: 342mm 242mm;
+  margin: 0;
+}
+
+@media print {
+  .editor { min-height: 0; }
+  .navigation { display: none !important; }
+  .preview { padding: 0; overflow: visible; }
+  .page {
+    margin: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
