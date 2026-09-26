@@ -105,6 +105,7 @@
   .preview { padding: 0; overflow: visible; }
   .page {
     margin: 0;
+    background: transparent !important;
     box-shadow: none;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
