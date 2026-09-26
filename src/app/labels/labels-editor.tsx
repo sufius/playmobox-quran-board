@@ -16,7 +16,8 @@ export type LabelDefinition = {
   endLabel: string;
 };
 
-const CAPACITY = 7 * 3;
+const LANDSCAPE_CAPACITY = 7 * 3;
+const PORTRAIT_CAPACITY = 5 * 5;
 const STORAGE_KEY = "playmobox-labels-selection-v1";
 
 export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) {
@@ -25,13 +26,17 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
   const [printing, setPrinting] = useState(false);
   const [contrastMode, setContrastMode] = useState(false);
   const [storageLoaded, setStorageLoaded] = useState(false);
+  const [portrait, setPortrait] = useState(false);
+  const capacity = portrait ? PORTRAIT_CAPACITY : LANDSCAPE_CAPACITY;
 
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
       if (saved && typeof saved === "object") {
         const restored: Record<string, number> = {};
-        let remaining = CAPACITY;
+        const restoredPortrait = saved.portrait === true;
+        let remaining = restoredPortrait ? PORTRAIT_CAPACITY : LANDSCAPE_CAPACITY;
+        setPortrait(restoredPortrait);
         if (saved.quantities && typeof saved.quantities === "object") {
           for (const label of labels) {
             const value = saved.quantities[label.id];
@@ -55,11 +60,11 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
     // Do not overwrite the saved selection with the initial empty state.
     if (!storageLoaded) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ quantities, contrastMode }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ quantities, contrastMode, portrait }));
     } catch {
       // Keep the editor usable if the browser blocks storage or it is full.
     }
-  }, [quantities, contrastMode, storageLoaded]);
+  }, [quantities, contrastMode, portrait, storageLoaded]);
 
   const total = Object.values(quantities).reduce((sum, count) => sum + count, 0);
   const search = query.trim().toLocaleLowerCase("de");
@@ -71,7 +76,7 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
   function setQuantity(id: string, value: number) {
     setQuantities((previous) => {
       const otherCount = Object.entries(previous).reduce((sum, [key, count]) => sum + (key === id ? 0 : count), 0);
-      const count = Math.max(0, Math.min(CAPACITY - otherCount, Number.isFinite(value) ? Math.floor(value) : 0));
+      const count = Math.max(0, Math.min(capacity - otherCount, Number.isFinite(value) ? Math.floor(value) : 0));
       return { ...previous, [id]: count };
     });
   }
@@ -95,18 +100,28 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
           <Link href="/">← Surenübersicht</Link>
           <h1>Labels</h1>
           <span>Deutsch · Übersetzung 27</span>
-          <strong aria-live="polite">{total} / {CAPACITY} Labels</strong>
+          <strong aria-live="polite">{total} / {capacity} Labels</strong>
           <label className={styles.contrastSwitch}>
             <input type="checkbox" role="switch" checked={contrastMode}
               onChange={(event) => setContrastMode(event.target.checked)} />
             Kontrast-Modus
+          </label>
+          <label className={styles.contrastSwitch}>
+            <input type="checkbox" role="switch" checked={portrait}
+              disabled={portrait && total > LANDSCAPE_CAPACITY}
+              aria-describedby={portrait && total > LANDSCAPE_CAPACITY ? "orientation-hint" : undefined}
+              onChange={(event) => setPortrait(event.target.checked)} />
+            Hochformat
           </label>
           <button type="button" onClick={() => setQuantities({})} disabled={total === 0}>Auswahl leeren</button>
           <button type="button" onClick={printLabels} disabled={total === 0 || printing}>
             {printing ? "Druck wird vorbereitet …" : "Drucken / PDF speichern"}
           </button>
         </div>
-        <p>342 × 242 mm · 7 × 3 Labels à 45,5 × 68 mm. Im Druckdialog 100 % Skalierung verwenden und Kopf- und Fußzeilen deaktivieren.</p>
+        <p>{portrait ? "Hochformat: 242 × 342 mm · 5 × 5" : "Querformat: 342 × 242 mm · 7 × 3"} Labels à 45,5 × 68 mm. Im Druckdialog 100 % Skalierung verwenden und Kopf- und Fußzeilen deaktivieren.</p>
+        {portrait && total > LANDSCAPE_CAPACITY && (
+          <p id="orientation-hint" role="status">Für Querformat die Auswahl auf höchstens 21 Labels reduzieren.</p>
+        )}
         <label className={styles.search}>
           Sure suchen
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nummer oder Name" />
@@ -118,23 +133,23 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
             return (
               <div key={label.id} className={styles.option}>
                 <label>
-                  <input type="checkbox" checked={count > 0} disabled={count === 0 && total === CAPACITY}
+                  <input type="checkbox" checked={count > 0} disabled={count === 0 && total === capacity}
                     onChange={(event) => setQuantity(label.id, event.target.checked ? 1 : 0)} />
                   <span>{description}</span>
                 </label>
-                <input type="number" min={0} max={CAPACITY - total + count} step={1} value={count}
-                  aria-label={`Anzahl: ${description}`} disabled={count === 0 && total === CAPACITY}
+                <input type="number" min={0} max={capacity - total + count} step={1} value={count}
+                  aria-label={`Anzahl: ${description}`} disabled={count === 0 && total === capacity}
                   onChange={(event) => setQuantity(label.id, event.target.valueAsNumber)} />
               </div>
             );
           })}
           {visibleLabels.length === 0 && <p>Keine passende Sure gefunden.</p>}
         </div>
-        {total === CAPACITY && <p role="status">Die Fläche ist voll. Reduziere eine Anzahl, um andere Labels hinzuzufügen.</p>}
+        {total === capacity && <p role="status">Die Fläche ist voll. Reduziere eine Anzahl, um andere Labels hinzuzufügen.</p>}
       </nav>
 
       <div className={styles.preview}>
-        <section className={`${styles.page} ${contrastMode ? styles.contrast : ""}`} aria-label="Druckvorschau der Labels">
+        <section className={`${styles.page} ${portrait ? styles.portrait : ""} ${contrastMode ? styles.contrast : ""}`} aria-label="Druckvorschau der Labels">
           {labels.flatMap((label) => Array.from({ length: quantities[label.id] ?? 0 }, (_, copy) => (
             <article className={styles.label} key={`${label.id}-${copy}`} aria-label={`Sure ${label.chapterNumber}, Board ${label.board}`}>
               <h6 className="position-absolute text-transcribed surah-number"><b>Sūrah: {label.chapterNumber}</b></h6>

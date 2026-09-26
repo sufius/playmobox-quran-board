@@ -53,6 +53,14 @@
   box-shadow: 0 2px 12px #0005;
 }
 
+.page.portrait {
+  page: labels-portrait;
+  width: 242mm;
+  height: 342mm;
+  grid-template-columns: repeat(5, 45.5mm);
+  grid-template-rows: repeat(5, 68mm);
+}
+
 .label {
   position: relative;
   width: 45.5mm;
@@ -96,6 +104,11 @@
 /* Named page keeps these dimensions independent of the Surah route's @page. */
 @page labels {
   size: 342mm 242mm;
+  margin: 0;
+}
+
+@page labels-portrait {
+  size: 242mm 342mm;
   margin: 0;
 }
 
