@@ -42,7 +42,7 @@ const convertToArabicNumerals = (n: number | string) =>
   n.toString().replace(/\d/g, (d: string) => "٠١٢٣٤٥٦٧٨٩"[parseInt(d, 10)]);
 
 type LanguagesProps = { [k: number]: string };
-const languages: LanguagesProps = { 27: "de", 19: "en", 45: "ru" };
+const languages: LanguagesProps = { 27: "de", 19: "en", 445: "ru" };
 const languagesFlipped: Record<string, number> = Object.fromEntries(
   Object.entries(languages).map(([k, v]) => [v, Number(k)])
 );
