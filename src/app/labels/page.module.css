@@ -19,8 +19,9 @@
 
 .toolbar h1 { margin: 0; font-size: 1.5rem; }
 .toolbar a { color: #9ab3ff; }
+.languageSelect { display: flex; align-items: center; gap: .5rem; }
 .contrastSwitch { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
-.navigation button, .navigation input {
+.navigation button, .navigation input, .navigation select {
   border: 1px solid #777;
   border-radius: 4px;
   padding: .4rem .6rem;
@@ -99,6 +100,10 @@
 /* Give the calligraphy a little more space below the two translation lines. */
 .label :global(.bismillah-image) {
   top: 54mm;
+}
+
+.label :global(.bismillah-image-translated) {
+  hyphens: auto;
 }
 
 /* Named page keeps these dimensions independent of the Surah route's @page. */

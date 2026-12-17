@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import LabelsEditor, { type LabelDefinition } from "./labels-editor";
+import LabelsEditor, { type LabelDefinition, type LabelTranslation } from "./labels-editor";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Labels | Playmobox" };
@@ -14,11 +14,11 @@ type Surah = {
 };
 type Segment = { index: number; verse_number?: number };
 
-async function loadLabels(number: number): Promise<LabelDefinition[]> {
+async function loadLabels(number: number, language: string, translationId: number): Promise<LabelDefinition[]> {
   const directory = path.join(process.cwd(), "public", "surat");
   const [metadataJson, segmentsJson] = await Promise.all([
     readFile(path.join(directory, "complete", `surah-${number}.json`), "utf8"),
-    readFile(path.join(directory, "segmented", "de", "27", `surah-${number}.json`), "utf8"),
+    readFile(path.join(directory, "segmented", language, String(translationId), `surah-${number}.json`), "utf8"),
   ]);
   const surah: Surah = JSON.parse(metadataJson);
   const segments: Segment[] = JSON.parse(segmentsJson);
@@ -44,7 +44,7 @@ async function loadLabels(number: number): Promise<LabelDefinition[]> {
     chapterNumber: surah.chapter_number,
     board: index + 1,
     transcribedName: surah.chapter_name_transcribed,
-    translatedName: surah.chapter_name_translated.de?.name ?? surah.chapter_name_transcribed,
+    translatedName: surah.chapter_name_translated[language]?.name ?? surah.chapter_name_transcribed,
     arabicName: surah.chapter_name_arabic,
     totalAyahs: surah.number_of_ayahs,
     startLabel: rangeLabel(index * 11, "start"),
@@ -53,6 +53,27 @@ async function loadLabels(number: number): Promise<LabelDefinition[]> {
 }
 
 export default async function LabelsPage() {
-  const labels = (await Promise.all(Array.from({ length: 114 }, (_, index) => loadLabels(index + 1)))).flat();
-  return <LabelsEditor labels={labels} />;
+  const translations: LabelTranslation[] = await Promise.all([
+    { language: "de", languageLabel: "Deutsch", translationId: 27 },
+    { language: "ru", languageLabel: "Russisch", translationId: 445 },
+  ].map(async (translation) => {
+    const directory = path.join(process.cwd(), "public", "surat");
+    const files = await readdir(path.join(directory, "segmented", translation.language, String(translation.translationId)));
+    const surahs = files.flatMap((file) => {
+      const match = /^surah-(\d+)\.json$/.exec(file);
+      return match ? [Number(match[1])] : [];
+    }).sort((a, b) => a - b);
+    const [labels, versesJson] = await Promise.all([
+      Promise.all(surahs.map((number) => loadLabels(number, translation.language, translation.translationId))),
+      readFile(path.join(directory, "translation", translation.language, String(translation.translationId), "surah-1.json"), "utf8"),
+    ]);
+    const verses: { verse_number: number; translation: string }[] = JSON.parse(versesJson);
+    return {
+      ...translation,
+      labels: labels.flat(),
+      availableSurahs: surahs.length,
+      bismillahTranslation: verses.find((verse) => verse.verse_number === 1)!.translation,
+    };
+  }));
+  return <LabelsEditor translations={translations} />;
 }

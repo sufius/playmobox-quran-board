@@ -16,11 +16,21 @@ export type LabelDefinition = {
   endLabel: string;
 };
 
+export type LabelTranslation = {
+  language: string;
+  languageLabel: string;
+  translationId: number;
+  labels: LabelDefinition[];
+  availableSurahs: number;
+  bismillahTranslation: string;
+};
+
 const LANDSCAPE_CAPACITY = 7 * 3;
 const PORTRAIT_CAPACITY = 5 * 5;
 const STORAGE_KEY = "playmobox-labels-selection-v1";
 
-export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) {
+export default function LabelsEditor({ translations }: { translations: LabelTranslation[] }) {
+  const [language, setLanguage] = useState(translations[0].language);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [query, setQuery] = useState("");
   const [printing, setPrinting] = useState(false);
@@ -28,17 +38,21 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
   const [storageLoaded, setStorageLoaded] = useState(false);
   const [portrait, setPortrait] = useState(false);
   const capacity = portrait ? PORTRAIT_CAPACITY : LANDSCAPE_CAPACITY;
+  const translation = translations.find((item) => item.language === language) ?? translations[0];
+  const labels = translation.labels;
 
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
       if (saved && typeof saved === "object") {
+        const restoredTranslation = translations.find((item) => item.language === saved.language) ?? translations[0];
         const restored: Record<string, number> = {};
         const restoredPortrait = saved.portrait === true;
         let remaining = restoredPortrait ? PORTRAIT_CAPACITY : LANDSCAPE_CAPACITY;
         setPortrait(restoredPortrait);
+        setLanguage(restoredTranslation.language);
         if (saved.quantities && typeof saved.quantities === "object") {
-          for (const label of labels) {
+          for (const label of restoredTranslation.labels) {
             const value = saved.quantities[label.id];
             if (typeof value !== "number" || !Number.isFinite(value)) continue;
             const count = Math.max(0, Math.min(remaining, Math.floor(value)));
@@ -54,24 +68,34 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
     } finally {
       setStorageLoaded(true);
     }
-  }, [labels]);
+  }, [translations]);
 
   useEffect(() => {
     // Do not overwrite the saved selection with the initial empty state.
     if (!storageLoaded) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ quantities, contrastMode, portrait }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ language, quantities, contrastMode, portrait }));
     } catch {
       // Keep the editor usable if the browser blocks storage or it is full.
     }
-  }, [quantities, contrastMode, portrait, storageLoaded]);
+  }, [language, quantities, contrastMode, portrait, storageLoaded]);
 
   const total = Object.values(quantities).reduce((sum, count) => sum + count, 0);
-  const search = query.trim().toLocaleLowerCase("de");
+  const search = query.trim().toLocaleLowerCase(language);
   const visibleLabels = labels.filter((label) =>
     `${label.chapterNumber} ${label.transcribedName} ${label.translatedName} ${label.arabicName}`
-      .toLocaleLowerCase("de").includes(search),
+      .toLocaleLowerCase(language).includes(search),
   );
+
+  function changeLanguage(language: string) {
+    const nextTranslation = translations.find((item) => item.language === language);
+    if (!nextTranslation) return;
+    setLanguage(language);
+    // Board counts differ by language; keep only labels available in both.
+    setQuantities((previous) => Object.fromEntries(nextTranslation.labels
+      .filter((label) => (previous[label.id] ?? 0) > 0)
+      .map((label) => [label.id, previous[label.id]])));
+  }
 
   function setQuantity(id: string, value: number) {
     setQuantities((previous) => {
@@ -99,7 +123,15 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
         <div className={styles.toolbar}>
           <Link href="/">← Surenübersicht</Link>
           <h1>Labels</h1>
-          <span>Deutsch · Übersetzung 27</span>
+          <div className={styles.languageSelect}>
+            <label htmlFor="labels-language">Sprache</label>
+            <select id="labels-language" value={language} onChange={(event) => changeLanguage(event.target.value)}>
+              {translations.map((item) => (
+                <option key={item.language} value={item.language}>{item.languageLabel}</option>
+              ))}
+            </select>
+          </div>
+          <span>Übersetzung {translation.translationId}</span>
           <strong aria-live="polite">{total} / {capacity} Labels</strong>
           <label className={styles.contrastSwitch}>
             <input type="checkbox" role="switch" checked={contrastMode}
@@ -118,6 +150,9 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
             {printing ? "Druck wird vorbereitet …" : "Drucken / PDF speichern"}
           </button>
         </div>
+        {translation.availableSurahs < 114 && (
+          <p role="status">{translation.languageLabel}: Labels für {translation.availableSurahs} von 114 Suren verfügbar.</p>
+        )}
         <p>{portrait ? "Hochformat: 242 × 342 mm · 5 × 5" : "Querformat: 342 × 242 mm · 7 × 3"} Labels à 45,5 × 68 mm. Im Druckdialog 100 % Skalierung verwenden und Kopf- und Fußzeilen deaktivieren.</p>
         {portrait && total > LANDSCAPE_CAPACITY && (
           <p id="orientation-hint" role="status">Für Querformat die Auswahl auf höchstens 21 Labels reduzieren.</p>
@@ -151,14 +186,14 @@ export default function LabelsEditor({ labels }: { labels: LabelDefinition[] }) 
       <div className={styles.preview}>
         <section className={`${styles.page} ${portrait ? styles.portrait : ""} ${contrastMode ? styles.contrast : ""}`} aria-label="Druckvorschau der Labels">
           {labels.flatMap((label) => Array.from({ length: quantities[label.id] ?? 0 }, (_, copy) => (
-            <article className={styles.label} key={`${label.id}-${copy}`} aria-label={`Sure ${label.chapterNumber}, Board ${label.board}`}>
+            <article lang={language} className={styles.label} key={`${label.id}-${copy}`} aria-label={`Sure ${label.chapterNumber}, Board ${label.board}`}>
               <h6 className="position-absolute text-transcribed surah-number"><b>Sūrah: {label.chapterNumber}</b></h6>
               <h6 className={`position-absolute text-transcribed ayat-numbers ${label.startLabel.length + label.endLabel.length > 6 ? styles.compactRange : ""}`}><b>ʾĀyāt: {label.startLabel} – {label.endLabel} <span className={styles.totalAyahs}>[{label.totalAyahs}]</span></b></h6>
               <h6 className="position-absolute surah-name-transcribed text-transcribed">{label.transcribedName}</h6>
               <h6 className={`position-absolute text-translated surah-name-translated text-transcribed ${label.translatedName.length > 26 ? styles.longName : ""}`}>{label.translatedName}</h6>
               <h6 lang="ar" className="position-absolute surah-name-arabic arabic-font-400 text-arabic">{label.arabicName}</h6>
               <h6 className="position-absolute bismillah-image-transcribed text-transcribed">Bismillāhir-raḥmānir-raḥīm(i)</h6>
-              <h6 className="position-absolute bismillah-image-translated text-translated">Im Namen Allahs, des All-<br /> erbarmers, des Barmherzigen:</h6>
+              <h6 className="position-absolute bismillah-image-translated text-translated">{translation.bismillahTranslation}</h6>
               {/* Keep the original SVG at the same physical size as on the Surah board. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="position-absolute bismillah-image" src={contrastMode ? "/bismillah-dark.svg" : "/bismillah.svg"} alt="Bismillāhir-raḥmānir-raḥīm(i)" width="150" />
